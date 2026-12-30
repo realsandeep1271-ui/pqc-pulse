@@ -63,7 +63,7 @@ func runProbeCmd(args []string) {
 	asJSON := fs.Bool("json", false, "Output structured JSON report")
 	timeout := fs.Duration("timeout", 8*time.Second, "Per-pass network timeout")
 	insecure := fs.Bool("insecure", false, "Skip X.509 chain verification (testing only)")
-	_ = fs.Parse(args)
+	_ = fs.Parse(reorderArgs(args, map[string]bool{"json": true, "insecure": true}))
 
 	if fs.NArg() < 1 {
 		fmt.Fprintln(os.Stderr, "Error: target domain or URL required (e.g. `pqc-pulse probe cloudflare.com`)")
@@ -129,7 +129,7 @@ func runScanCmd(args []string) {
 	migrationYrs := fs.Int("migration-years", 2, "Estimated migration duration in years (Mosca Y parameter)")
 	crqcHorizon := fs.Int("crqc-horizon", 6, "Planning years to CRQC (Mosca Z parameter)")
 	failCrit := fs.Bool("fail-on-critical", false, "Exit code 1 if HNDL-CRITICAL findings exist")
-	_ = fs.Parse(args)
+	_ = fs.Parse(reorderArgs(args, map[string]bool{"fail-on-critical": true}))
 
 	dir := "."
 	if fs.NArg() >= 1 {
@@ -228,4 +228,34 @@ func writeFormattedJSON(path string, v any) error {
 		return err
 	}
 	return os.WriteFile(path, raw, 0644)
+}
+
+// reorderArgs moves flag tokens ahead of positional arguments so both
+// `pqc-pulse scan . --cbom out.json` and `pqc-pulse scan --cbom out.json .` work naturally.
+func reorderArgs(args []string, boolFlags map[string]bool) []string {
+	var flags, pos []string
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		if len(a) > 1 && a[0] == '-' {
+			flags = append(flags, a)
+			name := a
+			for len(name) > 0 && name[0] == '-' {
+				name = name[1:]
+			}
+			hasEq := false
+			for j := 0; j < len(name); j++ {
+				if name[j] == '=' {
+					hasEq = true
+					break
+				}
+			}
+			if !hasEq && !boolFlags[name] && i+1 < len(args) {
+				i++
+				flags = append(flags, args[i])
+			}
+		} else {
+			pos = append(pos, a)
+		}
+	}
+	return append(flags, pos...)
 }
