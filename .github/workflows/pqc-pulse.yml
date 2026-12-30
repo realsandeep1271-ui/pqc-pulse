@@ -1,0 +1,38 @@
+name: PQC-Pulse CI & CycloneDX CBOM Audit
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  pqc-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go 1.27
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.x'
+
+      - name: Run deterministic unit & loopback PQC TLS test suite
+        run: go test -v -race ./...
+
+      - name: Build pqc-pulse binary
+        run: go build -o pqc-pulse ./cmd/pqc-pulse
+
+      - name: Generate OWASP CycloneDX v1.6 CBOM & SARIF v2.1.0
+        run: ./pqc-pulse scan . --cbom cbom-cyclonedx-1.6.json --sarif pqc-pulse.sarif --shelf-life 10
+
+      - name: Upload CycloneDX v1.6 CBOM Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cyclonedx-cbom
+          path: cbom-cyclonedx-1.6.json

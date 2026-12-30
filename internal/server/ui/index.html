@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PQC-Pulse — Post-Quantum, Cloud &amp; Agentic API Readiness Auditor</title>
+  <style>
+    :root {
+      --bg: #0B0F19;
+      --panel: #121827;
+      --panel-hi: #182034;
+      --ink: #F1F5F9;
+      --muted: #94A3B8;
+      --border: rgba(148, 163, 184, 0.16);
+      --cyan: #38BDF8;
+      --emerald: #34D399;
+      --amber: #FBBF24;
+      --rose: #FB7185;
+      --violet: #A78BFA;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: radial-gradient(circle at 15% 0%, rgba(56, 189, 248, 0.12), transparent 38%),
+                  radial-gradient(circle at 85% 12%, rgba(167, 139, 250, 0.11), transparent 38%),
+                  var(--bg);
+      color: var(--ink);
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      line-height: 1.55;
+      min-height: 100vh;
+      padding-bottom: 64px;
+    }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+    header {
+      border-bottom: 1px solid var(--border);
+      background: rgba(11, 15, 25, 0.82);
+      backdrop-filter: blur(12px);
+      position: sticky; top: 0; z-index: 40;
+    }
+    .hdr-inner {
+      height: 64px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.1rem; letter-spacing: -0.02em; }
+    .brand-dot {
+      width: 11px; height: 11px; border-radius: 50%;
+      background: var(--emerald); box-shadow: 0 0 12px var(--emerald);
+    }
+    .std-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      font-size: 0.72rem; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.3); color: var(--cyan);
+    }
+    .hero { padding: 42px 0 26px; }
+    .hero h1 { font-size: clamp(1.9rem, 3.6vw, 2.75rem); letter-spacing: -0.03em; line-height: 1.12; margin-bottom: 10px; }
+    .hero p { color: var(--muted); max-width: 760px; font-size: 0.98rem; }
+
+    .tabs { display: flex; gap: 8px; margin: 22px 0 20px; flex-wrap: wrap; }
+    .tab-btn {
+      padding: 10px 18px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--panel); color: var(--muted); font-weight: 700; font-size: 0.88rem; cursor: pointer;
+    }
+    .tab-btn.active {
+      background: rgba(56, 189, 248, 0.14); border-color: var(--cyan); color: #fff;
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+      padding: 22px; margin-bottom: 18px;
+    }
+    .probe-bar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+    input[type="text"], input[type="number"], textarea {
+      background: #090D16; border: 1px solid var(--border); color: var(--ink);
+      border-radius: 10px; padding: 11px 14px; font-size: 0.92rem; font-family: inherit;
+    }
+    .probe-bar input { flex: 1; min-width: 240px; }
+    .btn {
+      background: linear-gradient(135deg, #0284C7, #2563EB); color: #fff; border: none;
+      padding: 11px 20px; border-radius: 10px; font-weight: 700; font-size: 0.9rem; cursor: pointer;
+    }
+    .btn:disabled { opacity: 0.55; cursor: wait; }
+    .btn-sec {
+      background: var(--panel-hi); border: 1px solid var(--border); color: var(--ink);
+      padding: 7px 13px; border-radius: 8px; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+    }
+    .presets { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 0.8rem; color: var(--muted); }
+
+    .score-grid {
+      display: grid; grid-template-columns: 180px 1fr; gap: 22px; align-items: center;
+    }
+    .grade-orb {
+      width: 154px; height: 154px; border-radius: 24px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      border: 2px solid var(--emerald); background: rgba(52, 211, 153, 0.08);
+    }
+    .grade-orb.warn { border-color: var(--amber); background: rgba(251, 191, 36, 0.08); }
+    .grade-orb.fail { border-color: var(--rose); background: rgba(251, 113, 133, 0.08); }
+    .grade-letter { font-size: 3.6rem; font-weight: 900; line-height: 1; }
+    .grade-pts { font-size: 0.82rem; color: var(--muted); font-weight: 700; margin-top: 6px; }
+
+    .kv-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-top: 16px;
+    }
+    .kv {
+      background: var(--panel-hi); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px;
+    }
+    .kv span { display: block; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; }
+    .kv strong { font-size: 0.94rem; word-break: break-word; }
+
+    .factor-row {
+      display: flex; justify-content: space-between; gap: 14px; align-items: flex-start;
+      padding: 12px 0; border-bottom: 1px solid var(--border);
+    }
+    .factor-row:last-child { border-bottom: none; }
+    .badge {
+      padding: 3px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 800; white-space: nowrap;
+    }
+    .badge-PASS, .badge-QUANTUM-SAFE { background: rgba(52,211,153,0.16); color: var(--emerald); }
+    .badge-WARN, .badge-INFO, .badge-PASS-HRR, .badge-HIGH-CNSA2-2027, .badge-MEDIUM { background: rgba(251,191,36,0.16); color: var(--amber); }
+    .badge-FAIL, .badge-HNDL-CRITICAL { background: rgba(251,113,133,0.18); color: var(--rose); }
+
+    pre {
+      background: #080B12; border: 1px solid var(--border); border-radius: 10px;
+      padding: 13px; overflow-x: auto; font-size: 0.8rem; color: #CBD5E1; margin-top: 8px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-size: 0.74rem; text-transform: uppercase; }
+    @media (max-width: 720px) { .score-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap hdr-inner">
+      <div class="brand"><span class="brand-dot"></span> PQC-Pulse <span style="color:var(--muted);font-weight:500;font-size:0.85rem;">v1.0 &middot; Go 1.27 Native</span></div>
+      <div class="std-pills">
+        <span class="pill">NIST FIPS 203 ML-KEM</span>
+        <span class="pill">RFC 10024 (0x11EC)</span>
+        <span class="pill">CycloneDX 1.6 CBOM</span>
+        <span class="pill">OWASP ASI03 / ASI07</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <h1>Post-Quantum, Cloud &amp; Agentic API Readiness</h1>
+      <p>Audit live TLS 1.3 <code>X25519MLKEM768</code> wire handshakes, Edge-vs-Origin gaps, OAuth/OIDC JWKS &amp; A2A agent cards, generate Mosca-prioritized <strong>CycloneDX 1.6 CBOMs</strong>, and benchmark NIST FIPS 203 <code>ML-KEM-768</code>.</p>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="tab-probe">1. Live Domain / API PQC Probe</button>
+        <button class="tab-btn" data-tab="tab-cbom">2. Workspace CycloneDX CBOM Scanner</button>
+        <button class="tab-btn" data-tab="tab-vault">3. FIPS 203 ML-KEM-768 RAG/Agent Vault</button>
+      </div>
+    </section>
+
+    <!-- TAB 1: LIVE TLS + JWKS/A2A PROBE -->
+    <section id="tab-probe" class="tab-pane active">
+      <div class="card">
+        <div class="probe-bar">
+          <input type="text" id="target-input" value="cloudflare.com" placeholder="Enter domain or API URL (e.g. cloudflare.com, accounts.google.com)" />
+          <button class="btn" id="btn-probe">Run PQC Wire Audit</button>
+        </div>
+        <div class="presets">
+          <span>Quick presets:</span>
+          <button class="btn-sec" data-preset="cloudflare.com">cloudflare.com (Hybrid PQC)</button>
+          <button class="btn-sec" data-preset="sandeepsec.pages.dev">sandeepsec.pages.dev</button>
+          <button class="btn-sec" data-preset="accounts.google.com">accounts.google.com (OIDC JWKS)</button>
+          <button class="btn-sec" data-preset="github.com">github.com</button>
+        </div>
+      </div>
+
+      <div id="probe-output"></div>
+    </section>
+
+    <!-- TAB 2: CYCLONEDX 1.6 CBOM SCANNER -->
+    <section id="tab-cbom" class="tab-pane">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+          <div>
+            <h3 style="margin-bottom:4px;">Repository Cryptographic Bill of Materials (CycloneDX v1.6)</h3>
+            <p style="color:var(--muted);font-size:0.86rem;">AST + multi-language scan prioritized by Mosca's HNDL Theorem (<code>ShelfLife + Migration &gt; CRQC Horizon</code>).</p>
+          </div>
+          <div style="display:flex;gap:10px;align-items:center;">
+            <label style="font-size:0.82rem;color:var(--muted);">Data Shelf-Life (yrs):
+              <input type="number" id="shelf-life" value="10" min="1" max="50" style="width:70px;margin-left:6px;" />
+            </label>
+            <button class="btn" id="btn-cbom">Generate CBOM</button>
+          </div>
+        </div>
+      </div>
+      <div id="cbom-output"></div>
+    </section>
+
+    <!-- TAB 3: NIST FIPS 203 ML-KEM-768 VAULT -->
+    <section id="tab-vault" class="tab-pane">
+      <div class="card">
+        <h3 style="margin-bottom:6px;">NIST FIPS 203 <code>ML-KEM-768</code> + <code>AES-256-GCM</code> Hybrid Envelope Sandbox</h3>
+        <p style="color:var(--muted);font-size:0.86rem;margin-bottom:14px;">Protects Cloud Vector DB / RAG chunks and Agent-to-Agent payloads against Harvest-Now-Decrypt-Later (HNDL).</p>
+        <div style="display:grid;gap:10px;margin-bottom:14px;">
+          <textarea id="vault-payload" rows="2">RAG Knowledge Chunk #19: Confidential Fintech Merger Terms &amp; OAuth Refresh Context</textarea>
+          <input type="text" id="vault-aad" value="tenant:fintech-prod|agent:a2a-planner" placeholder="Authenticated Associated Data (AAD)" />
+        </div>
+        <button class="btn" id="btn-vault">Encapsulate, Decrypt &amp; Benchmark ML-KEM-768</button>
+      </div>
+      <div id="vault-output"></div>
+    </section>
+  </main>
+
+  <script>
+    // Tab switching
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    // Preset buttons
+    document.querySelectorAll('[data-preset]').forEach(b => {
+      b.addEventListener('click', () => {
+        document.getElementById('target-input').value = b.dataset.preset;
+        runProbe();
+      });
+    });
+
+    async function runProbe() {
+      const btn = document.getElementById('btn-probe');
+      const out = document.getElementById('probe-output');
+      const target = document.getElementById('target-input').value.trim();
+      if (!target) return;
+      btn.disabled = true;
+      btn.textContent = 'Probing TLS 1.3 & JWKS...';
+      out.innerHTML = '<div class="card">Negotiating multi-pass PQC &amp; classical TLS handshakes...</div>';
+      try {
+        const res = await fetch('/api/probe', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ target })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          out.innerHTML = `<div class="card" style="border-color:var(--rose);color:var(--rose);">${esc(data.error || 'Probe failed')}</div>`;
+          return;
+        }
+        const orbCls = data.grade.startsWith('A') ? '' : (data.grade === 'B' || data.grade === 'C' ? 'warn' : 'fail');
+        const t = data.tls || {};
+        const id = data.identity || {};
+        out.innerHTML = `
+          <div class="card">
+            <div class="score-grid">
+              <div class="grade-orb ${orbCls}">
+                <div class="grade-letter">${esc(data.grade)}</div>
+                <div class="grade-pts">${esc(data.score)} / 100</div>
+              </div>
+              <div>
+                <div style="font-size:0.78rem;color:var(--cyan);font-weight:800;text-transform:uppercase;">Target: ${esc(t.host)}:${esc(t.port)}</div>
+                <h2 style="font-size:1.35rem;margin:4px 0 8px;">${esc(data.summaryVerdict)}</h2>
+                <div class="kv-grid">
+                  <div class="kv"><span>Negotiated Group</span><strong>${esc(t.negotiatedGroup)} (${esc(t.negotiatedGroupId)})</strong></div>
+                  <div class="kv"><span>TLS &amp; Cipher</span><strong>${esc(t.tlsVersion)} &middot; ${esc(t.cipherSuite)}</strong></div>
+                  <div class="kv"><span>Handshake Latency</span><strong>${Number(t.handshakeMs||0).toFixed(1)} ms (HRR: ${t.helloRetryRequested ? 'Yes' : 'No'})</strong></div>
+                  <div class="kv"><span>MTU Fragment Risk</span><strong>${esc(t.mtuFragmentRisk)}</strong></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 style="margin-bottom:10px;">Readiness Breakdown (CNSA 2.0 &amp; OWASP ASI03/ASI07)</h3>
+            ${(data.breakdown || []).map(f => `
+              <div class="factor-row">
+                <div>
+                  <strong>${esc(f.dimension)}</strong>
+                  <div style="font-size:0.85rem;color:var(--muted);margin-top:2px;">${esc(f.detail)}</div>
+                </div>
+                <div style="text-align:right;">
+                  <span class="badge badge-${esc(f.status)}">${esc(f.status)} &middot; ${f.points}/${f.maxPoints}</span>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          ${(id.jwkKeys && id.jwkKeys.length) ? `
+          <div class="card">
+            <h3 style="margin-bottom:10px;">Discovered OAuth / OIDC JWKS Signing Keys (${esc(id.jwksUrl)})</h3>
+            <table>
+              <thead><tr><th>Key ID (kid)</th><th>Type / Alg</th><th>Status</th><th>Quantum Assessment</th></tr></thead>
+              <tbody>
+                ${id.jwkKeys.map(k => `
+                  <tr>
+                    <td><code>${esc(k.kid)}</code></td>
+                    <td>${esc(k.kty)} / ${esc(k.alg)} ${k.crv ? '('+esc(k.crv)+')' : ''}</td>
+                    <td><span class="badge ${k.quantumSafe ? 'badge-PASS' : 'badge-WARN'}">${k.quantumSafe ? 'PQC' : 'CLASSICAL'}</span></td>
+                    <td style="color:var(--muted);">${esc(k.riskNote)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>` : ''}
+
+          <div class="card">
+            <h3 style="margin-bottom:10px;">Drop-In Engineering Remediations</h3>
+            ${(data.remediations || []).map(r => `
+              <div style="margin-bottom:14px;">
+                <strong style="font-size:0.88rem;color:var(--cyan);">${esc(r.stack)} — ${esc(r.title)}</strong>
+                <pre>${esc(r.snippet)}</pre>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } catch (e) {
+        out.innerHTML = `<div class="card" style="color:var(--rose);">Error: ${esc(e.message)}</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Run PQC Wire Audit';
+      }
+    }
+    document.getElementById('btn-probe').addEventListener('click', runProbe);
+
+    // Tab 2: CBOM Scanner
+    let latestCBOM = null;
+    document.getElementById('btn-cbom').addEventListener('click', async () => {
+      const btn = document.getElementById('btn-cbom');
+      const out = document.getElementById('cbom-output');
+      const shelfLifeYears = Number(document.getElementById('shelf-life').value || 10);
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/scan-repo', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ shelfLifeYears })
+        });
+        const data = await res.json();
+        latestCBOM = data.cyclonedx;
+        const s = data.summary;
+        out.innerHTML = `
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+              <div>
+                <h3>Scanned ${s.filesScanned} files &middot; ${s.totalFindings} Cryptographic Assets</h3>
+                <p style="font-size:0.85rem;color:var(--muted);">Mosca Inequality (${s.mosca.shelfLifeYears}y Shelf-Life + ${s.mosca.migrationYears}y Migration &gt; ${s.mosca.crqcHorizonYears}y CRQC): <strong style="color:${s.moscaBreached ? 'var(--rose)' : 'var(--emerald)'};">${s.moscaBreached ? 'URGENT HNDL MIGRATION WINDOW ACTIVE' : 'Within Safe Margin'}</strong></p>
+              </div>
+              <button class="btn-sec" id="dl-cbom">Download CycloneDX 1.6 cbom.json</button>
+            </div>
+            <div class="kv-grid">
+              <div class="kv"><span>HNDL-Critical</span><strong style="color:var(--rose);">${s.hndlCritical}</strong></div>
+              <div class="kv"><span>Quantum-Vulnerable</span><strong style="color:var(--amber);">${s.quantumVulnerable}</strong></div>
+              <div class="kv"><span>Verified Quantum-Safe (FIPS 203/204)</span><strong style="color:var(--emerald);">${s.quantumSafe}</strong></div>
+            </div>
+          </div>
+          <div class="card">
+            <table>
+              <thead><tr><th>Location</th><th>Algorithm</th><th>NIST PQ Level</th><th>Priority</th><th>Actionable Guidance</th></tr></thead>
+              <tbody>
+                ${(s.findings || []).map(f => `
+                  <tr>
+                    <td><code>${esc(f.file)}:${f.line}</code></td>
+                    <td><strong>${esc(f.algorithm)}</strong><div style="font-size:0.75rem;color:var(--muted);"><code>${esc(f.evidence)}</code></div></td>
+                    <td>Level ${f.nistQuantumSecurityLevel}</td>
+                    <td><span class="badge badge-${esc(f.hndlPriority)}">${esc(f.hndlPriority)}</span></td>
+                    <td style="color:var(--muted);">${esc(f.remediation)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+        document.getElementById('dl-cbom').addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify(latestCBOM, null, 2)], {type: 'application/json'});
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'cbom-cyclonedx-1.6.json';
+          a.click();
+        });
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // Tab 3: ML-KEM-768 Vault
+    document.getElementById('btn-vault').addEventListener('click', async () => {
+      const btn = document.getElementById('btn-vault');
+      const out = document.getElementById('vault-output');
+      btn.disabled = true;
+      try {
+        const payload = document.getElementById('vault-payload').value;
+        const aad = document.getElementById('vault-aad').value;
+        const res = await fetch('/api/vault-demo', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ payload, aad })
+        });
+        const data = await res.json();
+        const b = data.benchmark;
+        out.innerHTML = `
+          <div class="card">
+            <h3 style="margin-bottom:8px;color:var(--emerald);">Round-Trip Verified: ${data.decryptedVerified ? 'PASS (Bit-Exact Decapsulation)' : 'FAIL'}</h3>
+            <div class="kv-grid">
+              <div class="kv"><span>Standard</span><strong>${esc(b.standard)} &middot; ${esc(b.parameterSet)}</strong></div>
+              <div class="kv"><span>Key / Ciphertext Sizes</span><strong>EK: ${b.encapsulationKeyBytes} B &middot; CT: ${b.ciphertextBytes} B &middot; SS: ${b.sharedSecretBytes} B</strong></div>
+              <div class="kv"><span>Avg KeyGen / Encaps / Decaps</span><strong>${b.avgKeyGenMicroseconds.toFixed(1)} µs / ${b.avgEncapsMicroseconds.toFixed(1)} µs / ${b.avgDecapsMicroseconds.toFixed(1)} µs</strong></div>
+            </div>
+            <pre>${esc(JSON.stringify(data.envelope, null, 2))}</pre>
+          </div>
+        `;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
